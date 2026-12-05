@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>A Special Gift For You</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #000;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Tap to Start Overlay (required by browsers to play music) */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: radial-gradient(circle, #1a0614 0%, #000 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      cursor: pointer;
+      transition: opacity 0.6s ease;
+    }
+    .pulse-heart {
+      font-size: 64px;
+      animation: beat 1.2s infinite;
+    }
+    @keyframes beat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+    }
+
+    /* Scene 2: Cute Birthday Character */
+    #sticker-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      pointer-events: none;
+    }
+    #sticker-scene img {
+      max-width: 190px;
+      max-height: 190px;
+      border-radius: 16px;
+    }
+
+    /* Scene 3: 3D Flipbook */
+    #book-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      perspective: 1400px;
+    }
+    #message-box {
+      background: rgba(255, 255, 255, 0.95);
+      color: #333;
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-size: clamp(13px, 2.2vw, 17px);
+      font-style: italic;
+      text-align: center;
+      max-width: 85vw;
+      box-shadow: 0 6px 25px rgba(255, 105, 180, 0.35);
+      min-height: 46px;
+      transition: opacity 0.3s ease;
+    }
+    .book {
+      position: relative;
+      width: min(500px, 80vw);
+      height: min(260px, 56vh);
+      transform-style: preserve-3d;
+      transition: transform 0.8s ease;
+      transform: translateX(-25%); /* Center front cover initially */
+      cursor: pointer;
+    }
+    .sheet {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 50%;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.9s cubic-bezier(0.645, 0.045, 0.355, 1);
+    }
+    .sheet.flipped {
+      transform: rotateY(-180deg);
+    }
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: #fff;
+      border-radius: 4px 12px 12px 4px;
+      padding: 8px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #333;
+    }
+    .face.back {
+      transform: rotateY(180deg);
+      border-radius: 12px 4px 4px 12px;
+    }
+    .face img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .cover-art {
+      font-size: 46px;
+      margin-bottom: 8px;
+    }
+    .hint {
+      font-size: 12px;
+      color: rgba(255,255,255,0.65);
+    }
+
+    /* Scene 4: Heart Photo Collage */
+    #collage-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+    }
+    .collage-card {
+      position: absolute;
+      width: min(52px, 8vw);
+      height: min(52px, 8vw);
+      border-radius: 8px;
+      border: 2px solid #ffb3d9;
+      box-shadow: 0 0 14px rgba(255, 105, 180, 0.8);
+      object-fit: cover;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      transition: all 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Audio -->
+  <audio id="bgm" src="music.mp3" loop></audio>
+
+  <!-- Canvas for Matrix Rain, Particles, and Stars -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Start Screen -->
+  <div id="start-screen">
+    <div class="pulse-heart">💖</div>
+    <div style="font-size: 18px; letter-spacing: 1px;">Tap to open your gift</div>
+    <div style="font-size: 12px; opacity: 0.6;">(Best viewed in landscape mode)</div>
+  </div>
+
+  <!-- Scene 2: Cute Sticker -->
+  <div id="sticker-scene">
+    <img src="cake.gif" alt="Happy Birthday" onerror="this.style.display='none'" />
+    <div style="font-size: 28px; font-weight: bold; color: #ff85c1; text-shadow: 0 0 15px #ff4da6;">
+      🎉 Happy Birthday! 🎉
+    </div>
+  </div>
+
+  <!-- Scene 3: 3D Flipbook -->
+  <div id="book-scene">
+    <div id="message-box">Tap the book to open 💌</div>
+    <div class="book" id="book">
+      <!-- Sheet 0: Cover / Photo 1 -->
+      <div class="sheet" style="z-index: 3;">
+        <div class="face front">
+          <div class="cover-art">🫶❤️</div>
+          <div style="font-weight: 600; font-size: 14px;">For You</div>
+        </div>
+        <div class="face back">
+          <img src="photo1.jpg" alt="Photo 1" />
+        </div>
+      </div>
+
+      <!-- Sheet 1: Photo 2 / Photo 3 -->
+      <div class="sheet" style="z-index: 2;">
+        <div class="face front">
+          <img src="photo2.jpg" alt="Photo 2" />
+        </div>
+        <div class="face back">
+          <img src="photo3.jpg" alt="Photo 3" />
+        </div>
+      </div>
+
+      <!-- Sheet 2: Photo 4 / Back Cover -->
+      <div class="sheet" style="z-index: 1;">
+        <div class="face front">
+          <img src="photo4.jpg" alt="Photo 4" />
+        </div>
+        <div class="face back">
+          <div class="cover-art">✨</div>
+          <div style="font-weight: 600; font-size: 14px;">Always ❤️</div>
+        </div>
+      </div>
+    </div>
+    <div class="hint">Tap the book to turn pages</div>
+  </div>
+
+  <!-- Scene 4: Heart Collage -->
+  <div id="collage-scene"></div>
+
+  <script>
+    // ================= EDIT YOUR DETAILS HERE =================
+    const CONFIG = {
+      words: ["3", "2", "1", "HAPPY", "BIRTHDAY", "TO", "KHINE", "❤"],
+      wordDurationMs: 1800,
+      rainColor: "#ff4da6",
+      particleColor: "#ff99cc",
+      messages: [
+        "Tap the book to open 💌",
+        "Happy Birthday! Wishing you endless joy 🧡",
+        "As long as you're smiling, I'm happy. Stay happy!",
+        "Here's to many more memories together ❤️"
+      ],
+      photos: ["photo1.jpg", "photo2.jpg", "photo3.jpg", "photo4.jpg"]
+    };
+    // ==========================================================
+
+    const canvas = document.getElementById("bg-canvas");
+    const ctx = canvas.getContext("2d");
+    let W, H, mode = "idle";
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    // --- Matrix Rain Setup ---
+    const fontSize = 14;
+    let drops = [];
+    const chars = "HAPPYBIRTHDAYLOVE01❤★";
+    function initMatrix() {
+      const cols = Math.floor(W / fontSize);
+      drops = Array(cols).fill(1).map(() => Math.random() * -30);
+    }
+    initMatrix();
+
+    // --- Particle Text Setup ---
+    let particles = [];
+    const offCanvas = document.createElement("canvas");
+    const offCtx = offCanvas.getContext("2d");
+
+    function setTargetWord(text) {
+      offCanvas.width = W;
+      offCanvas.height = H;
+      offCtx.clearRect(0, 0, W, H);
+      const size = Math.min(W * 0.16, 130);
+      offCtx.font = `bold ${size}px 'Segoe UI', sans-serif`;
+      offCtx.textAlign = "center";
+      offCtx.textBaseline = "middle";
+      offCtx.fillStyle = "#fff";
+      offCtx.fillText(text, W / 2, H / 2);
+
+      const data = offCtx.getImageData(0, 0, W, H).data;
+      const targets = [];
+      const gap = 5;
+      for (let y = 0; y < H; y += gap) {
+        for (let x = 0; x < W; x += gap) {
+          if (data[(y * W + x) * 4 + 3] > 128) {
+            targets.push({ x, y });
+          }
+        }
+      }
+
+      while (particles.length < targets.length) {
+        particles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          tx: W / 2,
+          ty: H / 2
+        });
+      }
+      for (let i = 0; i < particles.length; i++) {
+        const t = targets[i % targets.length];
+        particles[i].tx = t.x;
+        particles[i].ty = t.y;
+      }
+    }
+
+    // --- Starfield Setup ---
+    const stars = Array.from({ length: 140 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: Math.random() * 1.8 + 0.4,
+      a: Math.random()
+    }));
+
+    function animate() {
+      if (mode === "matrix") {
+        ctx.fillStyle = "rgba(0, 0, 0, 0.12)";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = CONFIG.rainColor;
+        ctx.font = `${fontSize}px monospace`;
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+          if (drops[i] * fontSize > H && Math.random() > 0.975) drops[i] = 0;
+          drops[i]++;
+        }
+
+        ctx.fillStyle = CONFIG.particleColor;
+        for (const p of particles) {
+          p.x += (p.tx - p.x) * 0.14;
+          p.y += (p.ty - p.y) * 0.14;
+          ctx.fillRect(p.x, p.y, 2.5, 2.5);
+        }
+      } else if (mode === "stars") {
+        ctx.fillStyle = "#05050a";
+        ctx.fillRect(0, 0, W, H);
+        for (const s of stars) {
+          s.a += (Math.random() - 0.5) * 0.08;
+          s.a = Math.max(0.2, Math.min(1, s.a));
+          ctx.fillStyle = `rgba(255,255,255,${s.a})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // --- Sequence Controller ---
+    document.getElementById("start-screen").addEventListener("click", () => {
+      document.getElementById("bgm").play().catch(() => {});
+      const start = document.getElementById("start-screen");
+      start.style.opacity = "0";
+      setTimeout(() => start.style.display = "none", 600);
+
+      mode = "matrix";
+      let idx = 0;
+      setTargetWord(CONFIG.words[idx]);
+
+      const wordTimer = setInterval(() => {
+        idx++;
+        if (idx < CONFIG.words.length) {
+          setTargetWord(CONFIG.words[idx]);
+        } else {
+          clearInterval(wordTimer);
+          startStickerScene();
+        }
+      }, CONFIG.wordDurationMs);
+    });
+
+    function startStickerScene() {
+      mode = "stars";
+      const sticker = document.getElementById("sticker-scene");
+      sticker.style.display = "flex";
+      setTimeout(() => {
+        sticker.style.display = "none";
+        document.getElementById("book-scene").style.display = "flex";
+      }, 3000);
+    }
+
+    // --- 3D Book Logic ---
+    const book = document.getElementById("book");
+    const sheets = document.querySelectorAll(".sheet");
+    const msgBox = document.getElementById("message-box");
+    let currentSheet = 0;
+
+    book.addEventListener("click", () => {
+      if (currentSheet >= sheets.length) return;
+      const sheet = sheets[currentSheet];
+      sheet.classList.add("flipped");
+
+      const newZ = currentSheet + 1;
+      setTimeout(() => { sheet.style.zIndex = newZ; }, 450);
+
+      currentSheet++;
+      msgBox.innerText = CONFIG.messages[Math.min(currentSheet, CONFIG.messages.length - 1)];
+
+      if (currentSheet === sheets.length) {
+        book.style.transform = "translateX(25%)";
+        setTimeout(startHeartCollage, 1300);
+      } else {
+        book.style.transform = "translateX(0%)";
+      }
+    });
+
+    // --- Heart Photo Collage Logic ---
+    function startHeartCollage() {
+      document.getElementById("book-scene").style.display = "none";
+      const container = document.getElementById("collage-scene");
+      container.style.display = "block";
+
+      const total = 18;
+      const scale = Math.min(W, H) / 42;
+
+      for (let i = 0; i < total; i++) {
+        const img = document.createElement("img");
+        img.src = CONFIG.photos[i % CONFIG.photos.length];
+        img.className = "collage-card";
+        container.appendChild(img);
+
+        const t = (i / total) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+
+        setTimeout(() => {
+          img.style.left = `calc(50% + ${hx * scale}px)`;
+          img.style.top = `calc(50% + ${hy * scale}px)`;
+          img.style.transform = `translate(-50%, -50%) scale(1) rotate(${(Math.random() - 0.5) * 16}deg)`;
+        }, 80 * i + 100);
+      }
+    }
+  </script>
+</body>
+</html>
